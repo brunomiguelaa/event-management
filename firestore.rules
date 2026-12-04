@@ -1,0 +1,276 @@
+rules_version = '2';
+
+// =============================================================================
+// EventManagement — Regras de Segurança do Cloud Firestore
+// =============================================================================
+//
+// Modelo de Dados Assumido:
+//
+// 1. Coleção: eventos/{eventoId}
+//    - assunto: string (obrigatório, 1..300 caracteres) — título ou finalidade
+//    - data: string (obrigatório, formato ISO YYYY-MM-DD) — data do evento
+//    - horaInicio: string (opcional, máx. 20 caracteres) — horário inicial
+//    - horaFim: string (opcional, máx. 20 caracteres) — horário final
+//    - temHoraFim: bool (opcional) — indica se possui horário de término
+//    - horario: string (opcional, máx. 60 caracteres) — texto consolidado
+//    - local: string (opcional, máx. 500 caracteres) — nome(s) do(s) espaço(s)
+//    - locais: list (opcional, máx. 50 itens) — lista de espaços selecionados
+//    - publicoEsperado: number | null (opcional, 0..1000000) — estimativa
+//    - abertoPor: string (opcional, máx. 150 caracteres) — solicitante
+//    - responsavel: string (opcional, máx. 150 caracteres) — responsável
+//    - apoio: list (opcional, máx. 50 itens) — áreas de apoio solicitadas
+//    - detalhesApoio: map (opcional, máx. 50 chaves) — detalhes por área
+//    - segmento: list (opcional, máx. 100 itens) — segmentos/grupos vinculados
+//    - todosSegmentos: bool (opcional) — indicador legado de abrangência geral
+//    - observacoes: string (opcional, máx. 5000 caracteres) — notas adicionais
+//    - visibilidade: string (opcional: 'publico' | 'interno')
+//    - tipoRegistro: string (opcional: 'evento_publico' | 'reserva_sala' | 'evento_interno')
+//    - status: string (opcional: 'ativo' | 'passado' | 'cancelado' | 'excluido')
+//    - forcarPassado: bool (opcional) — arquivamento manual no histórico
+//    - motivoExclusao: string | null (opcional, máx. 1000 caracteres)
+//    - excluidoPor: string | null (opcional, máx. 150 caracteres)
+//    - excluidoEmail: string | null (opcional, máx. 200 caracteres)
+//    - excluidoEm: string | null (opcional, máx. 64 caracteres)
+//    - excecaoPrazoAutorizada: bool (opcional)
+//    - excecaoAutorizadaPor: string | null (opcional, máx. 200 caracteres)
+//    - periodoRepeticao: map | null (opcional) — metadados de série recorrente
+//    - criadoEm: string (opcional, máx. 64 caracteres, imutável após criação)
+//    - atualizadoEm: string (opcional, máx. 64 caracteres)
+//
+// 2. Coleção: locais/{localId}
+//    - nome: string (obrigatório, 1..150 caracteres) — nome do espaço/sala
+//    - salasVinculadas: list (opcional, máx. 100 itens) — espaços compartilhados
+//    - criadoEm: string (opcional, máx. 64 caracteres, imutável após criação)
+//    - atualizadoEm: string (opcional, máx. 64 caracteres)
+//
+// 3. Documento: configuracoes/sistema (leitura pública)
+//    - apoios: list (opcional, máx. 80 itens) — áreas de apoio personalizáveis
+//    - segmentos: list (opcional, máx. 50 itens) — árvore de segmentos/grupos personalizáveis
+//    - nomeOrganizacao: string (opcional, máx. 120 caracteres) — nome de exibição da organização
+//    - atualizadoEm: string (opcional, máx. 64 caracteres) — data/hora da última atualização
+//    - atualizadoPor: string (opcional, máx. 200 caracteres) — identificador de quem atualizou
+//
+// 4. Documento: configuracoes/permissoes (acesso administrativo restrito)
+//    - emailsIsentosPrazo: list (opcional, máx. 500 itens) — e-mails com exceção de prazo
+//    - atualizadoEm: string (opcional, máx. 64 caracteres)
+//    - atualizadoPor: string (opcional, máx. 200 caracteres)
+//
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Funções Auxiliares de Autenticação e Autorização
+    // =========================================================================
+
+    // Verifica se o usuário está autenticado via Firebase Auth (Administrador)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Verifica se o usuário possui privilégio de Super Administrador via Custom Claim.
+    // IMPORTANTE: A Custom Claim `superAdmin: true` deve ser atribuída exclusivamente
+    // no back-end via Firebase Admin SDK (ex.: admin.auth().setCustomUserClaims(uid, { superAdmin: true })).
+    function isSuperAdmin() {
+      return isAuthenticated() &&
+             'superAdmin' in request.auth.token &&
+             request.auth.token.superAdmin == true;
+    }
+
+    // =========================================================================
+    // Funções Auxiliares de Validação de Dados
+    // =========================================================================
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) ||
+             (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalNullableString(data, field, maxLen) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isOptionalList(data, field, maxSize) {
+      return !(field in data) ||
+             (data[field] is list && data[field].size() <= maxSize);
+    }
+
+    // Valida formato de data ISO (YYYY-MM-DD)
+    function isValidIsoDate(val) {
+      return val is string && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    // Protege campo imutável caso já exista no documento antes da atualização
+    function isImmutableIfPresent(field) {
+      return !(field in resource.data) ||
+             (field in request.resource.data && request.resource.data[field] == resource.data[field]);
+    }
+
+    // =========================================================================
+    // Validadores de Domínio (aplicados tanto em create quanto em update)
+    // =========================================================================
+
+    function isValidPeriodoRepeticao(data) {
+      return !('periodoRepeticao' in data) ||
+             data.periodoRepeticao == null ||
+             (data.periodoRepeticao is map &&
+              data.periodoRepeticao.keys().hasOnly(['grupoId', 'dataInicio', 'dataFim', 'diaAtual', 'totalDias', 'tipo']) &&
+              data.periodoRepeticao.keys().hasAll(['grupoId', 'dataInicio', 'dataFim', 'diaAtual', 'totalDias', 'tipo']) &&
+              isNonEmptyString(data.periodoRepeticao.grupoId, 100) &&
+              isValidIsoDate(data.periodoRepeticao.dataInicio) &&
+              isValidIsoDate(data.periodoRepeticao.dataFim) &&
+              data.periodoRepeticao.diaAtual is number &&
+              data.periodoRepeticao.diaAtual >= 1 &&
+              data.periodoRepeticao.diaAtual <= 366 &&
+              data.periodoRepeticao.totalDias is number &&
+              data.periodoRepeticao.totalDias >= 1 &&
+              data.periodoRepeticao.totalDias <= 366 &&
+              data.periodoRepeticao.tipo in ['uteis', 'todos']);
+    }
+
+    // Valida a estrutura resultante do documento de evento (compatível com updates parciais via updateDoc)
+    function isValidEvento(data) {
+      return data.keys().size() <= 40 &&
+             hasRequiredFields(data, ['assunto', 'data']) &&
+             isNonEmptyString(data.assunto, 300) &&
+             isValidIsoDate(data.data) &&
+             isOptionalString(data, 'horaInicio', 20) &&
+             isOptionalString(data, 'horaFim', 20) &&
+             isOptionalString(data, 'horario', 60) &&
+             isOptionalString(data, 'local', 500) &&
+             isOptionalString(data, 'abertoPor', 150) &&
+             isOptionalString(data, 'responsavel', 150) &&
+             isOptionalString(data, 'observacoes', 5000) &&
+             isOptionalString(data, 'criadoEm', 64) &&
+             isOptionalString(data, 'atualizadoEm', 64) &&
+             isOptionalNullableString(data, 'excecaoAutorizadaPor', 200) &&
+             isOptionalNullableString(data, 'motivoExclusao', 1000) &&
+             isOptionalNullableString(data, 'excluidoPor', 150) &&
+             isOptionalNullableString(data, 'excluidoEmail', 200) &&
+             isOptionalNullableString(data, 'excluidoEm', 64) &&
+             isOptionalBool(data, 'temHoraFim') &&
+             isOptionalBool(data, 'forcarPassado') &&
+             isOptionalBool(data, 'excecaoPrazoAutorizada') &&
+             isOptionalBool(data, 'todosSegmentos') &&
+             isOptionalList(data, 'locais', 50) &&
+             isOptionalList(data, 'apoio', 50) &&
+             isOptionalList(data, 'segmento', 100) &&
+             (!('publicoEsperado' in data) ||
+              data.publicoEsperado == null ||
+              (data.publicoEsperado is number &&
+               data.publicoEsperado >= 0 &&
+               data.publicoEsperado <= 1000000)) &&
+             (!('detalhesApoio' in data) ||
+              (data.detalhesApoio is map && data.detalhesApoio.keys().size() <= 50)) &&
+             (!('status' in data) ||
+              data.status in ['ativo', 'passado', 'cancelado', 'excluido']) &&
+             (!('visibilidade' in data) ||
+              data.visibilidade in ['publico', 'interno']) &&
+             (!('tipoRegistro' in data) ||
+              data.tipoRegistro in ['evento_publico', 'reserva_sala', 'evento_interno']) &&
+             isValidPeriodoRepeticao(data);
+    }
+
+    // Valida a estrutura resultante do documento de local/espaço (compatível com updates parciais)
+    function isValidLocal(data) {
+      return data.keys().hasOnly(['nome', 'salasVinculadas', 'criadoEm', 'atualizadoEm']) &&
+             hasRequiredFields(data, ['nome']) &&
+             isNonEmptyString(data.nome, 150) &&
+             isOptionalList(data, 'salasVinculadas', 100) &&
+             isOptionalString(data, 'criadoEm', 64) &&
+             isOptionalString(data, 'atualizadoEm', 64);
+    }
+
+    // Valida o documento público de personalização do sistema ('configuracoes/sistema')
+    function isValidConfigSistema(data) {
+      return data.keys().hasOnly(['apoios', 'segmentos', 'nomeOrganizacao', 'atualizadoEm', 'atualizadoPor']) &&
+             isOptionalList(data, 'apoios', 80) &&
+             isOptionalList(data, 'segmentos', 50) &&
+             isOptionalString(data, 'nomeOrganizacao', 120) &&
+             isOptionalString(data, 'atualizadoEm', 64) &&
+             isOptionalString(data, 'atualizadoPor', 200);
+    }
+
+    // Valida o documento administrativo de permissões e exceções de prazo ('configuracoes/permissoes')
+    function isValidConfigPermissoes(data) {
+      return data.keys().hasOnly(['emailsIsentosPrazo', 'atualizadoEm', 'atualizadoPor']) &&
+             isOptionalList(data, 'emailsIsentosPrazo', 500) &&
+             isOptionalString(data, 'atualizadoEm', 64) &&
+             isOptionalString(data, 'atualizadoPor', 200);
+    }
+
+    // =========================================================================
+    // Regras por Coleção
+    // =========================================================================
+
+    // Coleção de eventos e reservas de espaços ('eventos')
+    match /eventos/{eventoId} {
+      // Leitura pública necessária para consulta do calendário por visitantes não autenticados
+      allow read: if true;
+
+      // Apenas administradores autenticados podem criar, atualizar ou remover eventos
+      allow create: if isAuthenticated() && isValidEvento(request.resource.data);
+      allow update: if isAuthenticated() &&
+                       isValidEvento(request.resource.data) &&
+                       isImmutableIfPresent('criadoEm');
+      allow delete: if isAuthenticated();
+    }
+
+    // Coleção de espaços e salas disponíveis ('locais')
+    match /locais/{localId} {
+      // Leitura pública para exibição de espaços e verificação de disponibilidade
+      allow read: if true;
+
+      // Apenas administradores autenticados podem cadastrar, editar, vincular ou excluir espaços
+      allow create: if isAuthenticated() && isValidLocal(request.resource.data);
+      allow update: if isAuthenticated() &&
+                       isValidLocal(request.resource.data) &&
+                       isImmutableIfPresent('criadoEm');
+      allow delete: if isAuthenticated();
+    }
+
+    // Documento público de personalização do sistema ('configuracoes/sistema')
+    // Declarado explicitamente para evitar sobreposição com outros documentos de 'configuracoes'
+    match /configuracoes/sistema {
+      // Leitura pública necessária para o portal de visitantes carregar áreas de apoio, segmentos e nome da organização
+      allow read: if true;
+
+      // Qualquer administrador autenticado pode personalizar as configurações de exibição do sistema
+      allow create, update: if isAuthenticated() && isValidConfigSistema(request.resource.data);
+
+      // Apenas Super Administradores podem remover o documento de configuração do sistema
+      allow delete: if isSuperAdmin();
+    }
+
+    // Documento restrito de permissões e exceções de prazo ('configuracoes/permissoes')
+    // Quaisquer outros documentos em 'configuracoes/{outro}' são negados pela regra padrão abaixo
+    match /configuracoes/permissoes {
+      // Administradores autenticados podem ler as permissões para validação no painel
+      allow read: if isAuthenticated();
+
+      // Apenas Super Administradores (Custom Claim `superAdmin: true`) podem gravar ou remover permissões
+      allow create, update: if isSuperAdmin() && isValidConfigPermissoes(request.resource.data);
+      allow delete: if isSuperAdmin();
+    }
+
+    // Negação padrão (Default Deny) para quaisquer outras coleções ou subcoleções não declaradas
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

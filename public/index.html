@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EventManagement • Gestão de Eventos e Espaços</title>
+  <meta name="description" content="Acompanhe a agenda de eventos, reservas de espaços e programações em tempo real com o EventManagement.">
+  <meta name="theme-color" content="#0F172A">
+
+  <!-- Favicon & Manifest -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Font Awesome Icons & Stylesheet -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css?v=1.2.0">
+</head>
+<body>
+
+  <!-- CABEÇALHO PRINCIPAL SLATE/INDIGO COM ABAS INTEGRADAS -->
+  <header class="app-header">
+    <div class="header-container">
+      <a href="index.html" class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+            <path d="M9 16l2 2 4-4"></path>
+          </svg>
+        </div>
+        <div class="brand-title">
+          <h1>EventManagement</h1>
+        </div>
+      </a>
+
+      <div class="header-actions">
+        <!-- Botão Modo Telão / TV (Semana Inteira: Segunda a Domingo) -->
+        <button type="button" id="btn-modo-tv" class="btn-tv-display" title="Painel TV / Telão (Exibição contínua dos eventos da semana de segunda a domingo)">
+          <i class="fa-solid fa-tv"></i>
+          <span>Modo Telão / TV (Semana)</span>
+        </button>
+
+        <!-- Botão discreto para painel administrativo -->
+        <a href="admin.html" class="btn-admin-access" title="Acesso Administrativo (Atalho: Ctrl+Shift+A)">
+          <i class="fa-solid fa-lock"></i>
+          <span>Painel Admin</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- ABAS DE NAVEGAÇÃO: PRÓXIMOS, PASSADOS E ESPAÇOS RESERVADOS -->
+    <div class="header-tabs-bar">
+      <div class="header-tabs-container">
+        <div class="nav-tabs-header">
+          <button class="tab-btn-header active" id="tab-proximos" data-tab="proximos">
+            <i class="fa-solid fa-calendar-days"></i>
+            <span>Próximos Eventos</span>
+            <span class="tab-count-header" id="badge-count-proximos">0</span>
+          </button>
+          <button class="tab-btn-header" id="tab-passados" data-tab="passados">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span>Histórico (Passados)</span>
+            <span class="tab-count-header" id="badge-count-passados">0</span>
+          </button>
+          <button class="tab-btn-header" id="btn-ver-locais-reservados" data-tab="espacos" title="Consultar ocupação de locais e espaços cadastrados">
+            <i class="fa-solid fa-building-circle-check"></i>
+            <span>Espaços Reservados</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL: FILTROS & CARDS -->
+  <main class="main-content">
+    <div class="controls-card">
+      
+      <!-- Linha de Busca e Filtros Rápidos (Segmento e Apoio) -->
+      <div class="filters-grid">
+        
+        <!-- Barra de Busca -->
+        <div class="search-wrapper">
+          <i class="fa-solid fa-magnifying-glass search-icon"></i>
+          <input type="text" id="input-busca" class="search-input" placeholder="Buscar por assunto, local...">
+          <button id="btn-limpar-busca" class="search-clear" title="Limpar busca">
+            <i class="fa-solid fa-circle-xmark"></i>
+          </button>
+        </div>
+
+        <!-- Filtro por Segmento -->
+        <div class="filter-group">
+          <label class="filter-label" for="select-segmento">
+            <i class="fa-solid fa-layer-group"></i> Segmento:
+          </label>
+          <select id="select-segmento" class="filter-select">
+            <option value="">Todos os Segmentos e Grupos</option>
+            <!-- Opções preenchidas dinamicamente via JS -->
+          </select>
+        </div>
+
+        <!-- Filtro por Apoio -->
+        <div class="filter-group">
+          <label class="filter-label" for="select-apoio">
+            <i class="fa-solid fa-handshake-angle"></i> Apoio:
+          </label>
+          <select id="select-apoio" class="filter-select">
+            <option value="">Todas as Áreas de Apoio</option>
+            <!-- Opções preenchidas dinamicamente via JS -->
+          </select>
+        </div>
+
+        <!-- Filtro por Data Específica -->
+        <div class="filter-group" style="min-width: 170px;">
+          <label class="filter-label" for="input-filtro-data">
+            <i class="fa-regular fa-calendar-days"></i> Data:
+          </label>
+          <input type="date" id="input-filtro-data" class="filter-select custom-date-filter" title="Filtrar por dia específico" style="cursor: pointer;">
+        </div>
+
+        <!-- Botão Limpar Filtros -->
+        <button id="btn-limpar-filtros" class="btn-reset-filters" title="Limpar filtros">
+          <i class="fa-solid fa-filter-circle-xmark"></i>
+          <span>Limpar</span>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- FEEDBACK DE FILTROS ATIVOS -->
+    <div id="filtros-ativos-bar" style="display: none; margin-bottom: 1rem; align-items: center; gap: 0.5rem;">
+      <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">Filtros aplicados:</span>
+      <div id="filtros-chips" style="display: flex; gap: 0.5rem; flex-wrap: wrap;"></div>
+    </div>
+
+    <!-- GRID DE CARDS DOS EVENTOS -->
+    <section class="events-grid" id="events-grid" aria-live="polite">
+      <!-- Cards renderizados via JavaScript -->
+      <div class="skeleton-card skeleton-box"></div>
+      <div class="skeleton-card skeleton-box"></div>
+      <div class="skeleton-card skeleton-box"></div>
+    </section>
+
+  </main>
+
+  <!-- MODAL DE DETALHES DO EVENTO -->
+  <div class="modal-backdrop" id="modal-detalhes" role="dialog" aria-modal="true" aria-labelledby="modal-detalhes-titulo">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-detalhes-titulo">Detalhes do Evento</h3>
+        <button class="modal-close" id="btn-fechar-detalhes" aria-label="Fechar modal">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-content" id="modal-detalhes-corpo">
+        <!-- Conteúdo do evento preenchido via JS -->
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="btn-fechar-detalhes-footer">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONSULTA DE ESPAÇOS RESERVADOS -->
+  <div class="modal-backdrop" id="modal-espacos-reservados" role="dialog" aria-modal="true" aria-labelledby="modal-espacos-titulo">
+    <div class="modal-box" style="max-width: 860px;">
+      <div class="modal-header">
+        <h3 id="modal-espacos-titulo">
+          <i class="fa-solid fa-building-circle-check"></i> Espaços e Locais Reservados
+        </h3>
+        <button class="modal-close" id="btn-fechar-espacos" aria-label="Fechar modal">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-content" style="gap: 1.25rem;">
+        <!-- Barra de Filtros de Espaços -->
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: flex-end; background: #F8FAFC; padding: 0.85rem 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
+          <div style="flex: 1; min-width: 220px;">
+            <label class="filter-label" for="filtro-modal-local" style="font-size: 0.75rem; text-transform: uppercase; margin-bottom: 0.25rem;">
+              <i class="fa-solid fa-location-dot"></i> Filtrar por Local:
+            </label>
+            <select id="filtro-modal-local" class="filter-select" style="background-color: #FFFFFF; font-size: 0.85rem; padding: 0.5rem 2rem 0.5rem 0.75rem;">
+              <option value="">Todos os Locais Cadastrados</option>
+            </select>
+          </div>
+          
+          <div style="min-width: 170px;">
+            <label class="filter-label" for="filtro-modal-data" style="font-size: 0.75rem; text-transform: uppercase; margin-bottom: 0.25rem;">
+              <i class="fa-regular fa-calendar-days"></i> Data:
+            </label>
+            <input type="date" id="filtro-modal-data" class="filter-select custom-date-filter" style="background-color: #FFFFFF; font-size: 0.85rem; padding: 0.5rem 0.75rem; cursor: pointer;">
+          </div>
+
+          <button type="button" id="btn-limpar-filtro-espacos" class="btn-reset-filters" style="padding: 0.55rem 0.85rem; font-size: 0.8rem;" title="Limpar filtros de espaços">
+            <i class="fa-solid fa-rotate-left"></i> Limpar
+          </button>
+        </div>
+
+        <!-- Grade de Locais e Próximas Reservas -->
+        <div id="grid-espacos-reservas" class="espacos-grid">
+          <!-- Preenchido dinamicamente via JS -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="btn-fechar-espacos-footer">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       PAINEL TV / MODO TELÃO ESTILO AEROPORTO (FULLSCREEN KIOSK ROTATIVO)
+       ========================================================================= -->
+  <div id="painel-tv-modal" class="tv-modal-backdrop" role="dialog" aria-modal="true" style="display: none;">
+    <div class="tv-dashboard">
+      
+      <!-- Linha de Progresso do Próximo Slide -->
+      <div class="tv-progress-bar-container">
+        <div id="tv-progress-bar" class="tv-progress-bar"></div>
+      </div>
+
+      <!-- Topo do Painel TV (Estilo Aeroporto) -->
+      <header class="tv-header">
+        <div class="tv-header-brand">
+          <div class="brand-icon tv-brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+              <path d="M9 16l2 2 4-4"></path>
+            </svg>
+          </div>
+          <div class="tv-brand-info">
+            <div class="tv-badge-live">
+              <span class="live-dot"></span> AO VIVO
+            </div>
+            <h1 class="tv-brand-title">Painel de Eventos da Semana</h1>
+          </div>
+        </div>
+
+        <!-- Elemento de vídeo oculto para manter o Fire TV Stick acordado -->
+        <video id="tv-keep-awake-video" playsinline webkit-playsinline loop muted style="position: fixed; bottom: 0; right: 0; width: 1px; height: 1px; opacity: 0.01; pointer-events: none; z-index: -1;" aria-hidden="true"></video>
+
+        <div class="tv-header-center">
+          <div id="tv-data-display" class="tv-data-display">
+            <!-- Data ou Intervalo da Semana -->
+          </div>
+        </div>
+
+        <div class="tv-header-right">
+          <div id="tv-clock-display" class="tv-clock-display">
+            <!-- Relógio Digital 00:00:00 -->
+          </div>
+          <div class="tv-actions">
+            <button type="button" id="btn-tv-fullscreen" class="btn-tv-action" title="Tela Cheia (F11)">
+              <i class="fa-solid fa-expand"></i>
+            </button>
+            <button type="button" id="btn-tv-fechar" class="btn-tv-action btn-tv-close" title="Fechar Modo TV (Esc)">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Corpo Principal do Painel TV (Grid Split-Screen) -->
+      <main class="tv-main-content">
+        
+        <!-- Cartão Hero Focal do Evento Ativo -->
+        <section class="tv-hero-panel" id="tv-hero-panel">
+          <!-- Renderizado dinamicamente via JS -->
+        </section>
+
+        <!-- Sidebar Flight Board de Eventos da Semana -->
+        <aside class="tv-sidebar-panel">
+          <div class="tv-sidebar-header">
+            <div class="tv-sidebar-title">
+              <i class="fa-solid fa-calendar-week"></i> Programação da Semana
+            </div>
+            <span id="tv-total-hoje-badge" class="tv-sidebar-count">0 eventos</span>
+          </div>
+          <div id="tv-sidebar-list" class="tv-sidebar-list">
+            <!-- Lista com todos os eventos da semana de segunda a domingo -->
+          </div>
+        </aside>
+
+      </main>
+
+      <!-- Rodapé / Barra de Controle do Modo TV -->
+      <footer class="tv-footer">
+        <div class="tv-footer-controls">
+          <button type="button" id="btn-tv-prev" class="tv-ctrl-btn" title="Evento Anterior (Seta Esquerda)">
+            <i class="fa-solid fa-backward-step"></i> Anterior
+          </button>
+          <button type="button" id="btn-tv-pause-play" class="tv-ctrl-btn tv-ctrl-play" title="Pausar / Retomar Rotação (Espaço)">
+            <i class="fa-solid fa-pause"></i> <span id="tv-play-status">Pausar</span>
+          </button>
+          <button type="button" id="btn-tv-next" class="tv-ctrl-btn" title="Próximo Evento (Seta Direita)">
+            Próximo <i class="fa-solid fa-forward-step"></i>
+          </button>
+          <button type="button" id="btn-tv-toggle-semana" class="tv-ctrl-btn" style="background: #EEF2FF; border-color: #A5B4FC; color: #4338CA;" title="Alternar entre Semana Atual e Próxima Semana (W)">
+            <i class="fa-solid fa-calendar-week"></i> <span id="tv-semana-toggle-texto">Próxima Semana</span>
+          </button>
+        </div>
+
+        <div class="tv-footer-indicator">
+          <span id="tv-slide-counter">Evento 1 de 1</span>
+        </div>
+
+        <div class="tv-footer-note">
+          <i class="fa-solid fa-calendar-check"></i> <span id="tv-org-name">EventManagement</span> &bull; Atualização em tempo real
+        </div>
+      </footer>
+
+    </div>
+  </div>
+
+  <!-- CONTAINER DE TOASTS -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- RODAPÉ -->
+  <footer class="app-footer">
+    <div class="footer-container" style="justify-content: center; text-align: center;">
+      <div class="footer-brand">
+        <i class="fa-solid fa-calendar-check"></i>
+        <span id="public-org-footer">EventManagement &bull; Gestão de Eventos e Espaços</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Variáveis de ambiente opcionais para hospedagem estática (gerado via scripts/generate-env.mjs) -->
+  <script src="js/env.js" onerror="window.__ENV__=window.__ENV__||{}"></script>
+
+  <!-- Scripts ES6 Modules -->
+  <script type="module" src="js/app.js?v=1.2.0"></script>
+</body>
+</html>

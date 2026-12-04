@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel Administrativo | EventManagement</title>
+  <meta name="description" content="Gestão administrativa, reserva de espaços e cadastro de eventos no EventManagement.">
+  <meta name="theme-color" content="#0F172A">
+
+  <!-- Favicon & Manifest -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Font Awesome & Stylesheet -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css?v=1.2.0">
+</head>
+<body class="admin-body">
+
+  <!-- CABEÇALHO ADMIN -->
+  <header class="app-header admin-header">
+    <div class="header-container">
+      <a href="index.html" class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+            <path d="M9 16l2 2 4-4"></path>
+          </svg>
+        </div>
+        <div class="brand-title">
+          <h1>Painel <span class="badge-school">Administrador</span></h1>
+          <p>EventManagement</p>
+        </div>
+      </a>
+
+      <div class="header-actions">
+        <a href="index.html" class="btn-secondary" style="font-size: 0.85rem; padding: 0.45rem 0.9rem;">
+          <i class="fa-solid fa-eye"></i> Ver Agenda Pública
+        </a>
+        <div id="user-info-bar" style="display: none; align-items: center; gap: 0.75rem;">
+          <span id="user-email-display" style="font-size: 0.85rem; color: #C7D2FE; font-weight: 600;"></span>
+          <button id="btn-logout" class="btn-secondary" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #FECACA; font-size: 0.85rem; padding: 0.45rem 0.9rem;">
+            <i class="fa-solid fa-right-from-bracket"></i> Sair
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ÁREA DE CONTEÚDO ADMIN -->
+  <main class="main-content" style="margin-top: 2rem;">
+
+    <!-- 1. TELA DE LOGIN (Exibida quando não autenticado) -->
+    <div id="section-login" class="login-container">
+      <div class="login-header">
+        <div class="login-icon">
+          <i class="fa-solid fa-lock" style="font-size: 1.5rem;"></i>
+        </div>
+        <h2>Acesso Restrito</h2>
+        <p>Faça login com seu e-mail e senha de administrador para gerenciar os eventos.</p>
+      </div>
+
+      <form id="form-login" class="login-form" autocomplete="off">
+        <div class="form-group">
+          <label class="form-label" for="login-email">
+            <i class="fa-solid fa-envelope"></i> E-mail de Administrador
+          </label>
+          <input type="email" id="login-email" name="em-login-email" class="form-input" placeholder="admin@admin.com" value="admin@admin.com" required autocomplete="off">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="login-senha">
+            <i class="fa-solid fa-key"></i> Senha
+          </label>
+          <input type="password" id="login-senha" name="em-login-senha" class="form-input" placeholder="••••••••" required autocomplete="new-password">
+        </div>
+
+        <button type="submit" id="btn-submit-login" class="btn-primary" style="justify-content: center; width: 100%; margin-top: 0.5rem;">
+          <i class="fa-solid fa-arrow-right-to-bracket"></i> Entrar no Painel
+        </button>
+
+        <div id="demo-login-wrapper" style="display: none;">
+          <div class="login-divider"><span>ou teste sem senha</span></div>
+          <button type="button" id="btn-login-demo" class="btn-demo-access">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Entrar no Modo Demo (1 Clique)
+          </button>
+          <p class="demo-login-hint">Acesso completo ao painel e configurações usando dados locais.</p>
+        </div>
+
+        <div id="login-alert" style="display: none; padding: 0.75rem; border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 600; text-align: center;"></div>
+      </form>
+    </div>
+
+    <!-- 2. DASHBOARD ADMINISTRATIVO (Exibido após login) -->
+    <div id="section-dashboard" style="display: none;">
+      
+      <!-- Top Bar com Ações e Busca -->
+      <div class="admin-top-bar">
+        <div class="admin-title">
+          <h2>Gerenciador de Eventos</h2>
+          <p>Cadastre novos eventos, gerencie espaços e mantenha a agenda sempre atualizada.</p>
+        </div>
+
+        <div class="admin-actions" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
+          <!-- Botão visível exclusivamente para o Super Administrador (Master) -->
+          <button id="btn-gerenciar-permissoes" class="btn-secondary" style="display: none; font-size: 0.9rem; background: #EEF2FF; color: #3730A3; border-color: #C7D2FE;" title="Exclusivo Master: Gerenciar permissões para exceção da regra de 5 dias">
+            <i class="fa-solid fa-crown" style="color: #4F46E5;"></i>
+            <span>Exceções de Prazo (Master)</span>
+          </button>
+          <button id="btn-gerenciar-locais" class="btn-secondary" style="font-size: 0.9rem;">
+            <i class="fa-solid fa-building-circle-gear"></i>
+            <span>Gerenciar Locais</span>
+          </button>
+          <button id="btn-abrir-modal-relatorio" class="btn-secondary" style="font-size: 0.9rem; background: #ECFDF5; color: #047857; border-color: #6EE7B7; font-weight: 700;" title="Gerar relatório detalhado em PDF com filtros de apoio, período, espaço e segmento" onclick="if(window.abrirModalRelatorio) window.abrirModalRelatorio();">
+            <i class="fa-solid fa-file-pdf" style="color: #059669;"></i>
+            <span>Gerar Relatório (PDF)</span>
+          </button>
+          <button id="btn-novo-evento" class="btn-primary">
+            <i class="fa-solid fa-calendar-plus"></i>
+            <span>Cadastrar Novo Evento</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de Filtros e Busca no Admin -->
+      <div class="controls-card" style="margin-bottom: 1.5rem; padding: 1rem 1.25rem;">
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; flex: 1;">
+            <div class="search-wrapper" style="max-width: 320px; flex: 1;">
+              <i class="fa-solid fa-magnifying-glass search-icon"></i>
+              <input type="text" id="admin-search" class="search-input" placeholder="Filtrar por texto...">
+            </div>
+            <div class="filter-group" style="min-width: 170px; max-width: 240px;">
+              <label class="filter-label" for="admin-filtro-status" style="font-size: 0.8rem;">Status:</label>
+              <select id="admin-filtro-status" class="filter-select">
+                <option value="">Todos os Eventos</option>
+                <option value="ativos" selected>Somente Ativos</option>
+                <option value="publicos">🌐 Eventos Públicos</option>
+                <option value="reservas">🔒 Eventos Internos</option>
+                <option value="cancelados">❌ Cancelados / Excluídos</option>
+                <option value="passados">🕒 Realizados / Passados</option>
+              </select>
+            </div>
+            <div class="filter-group" style="min-width: 170px; max-width: 220px;">
+              <label class="filter-label" for="admin-filtro-data" style="font-size: 0.8rem;">Data:</label>
+              <input type="date" id="admin-filtro-data" class="filter-select custom-date-filter" style="cursor: pointer;">
+            </div>
+            <button id="btn-admin-limpar-filtros" class="btn-reset-filters" style="padding: 0.5rem 0.8rem; font-size: 0.8rem;" title="Limpar filtros">
+              <i class="fa-solid fa-filter-circle-xmark"></i> Limpar
+            </button>
+          </div>
+          <div style="font-size: 0.9rem; font-weight: 600; color: var(--text-secondary);">
+            Total: <span id="admin-total-badge" class="tag tag-blue" style="font-size: 0.85rem;">0</span> eventos
+          </div>
+        </div>
+      </div>
+
+      <!-- Lista / Tabela de Eventos Administrativa -->
+      <div class="events-grid" id="admin-events-grid">
+        <!-- Renderizado dinamicamente via JS -->
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- 3. MODAL DE CADASTRO / EDIÇÃO DE EVENTO -->
+  <div class="modal-backdrop" id="modal-form-evento" role="dialog" aria-modal="true" aria-labelledby="modal-form-titulo">
+    <div class="modal-box" style="max-width: 760px;">
+      
+      <div class="modal-header">
+        <h3 id="modal-form-titulo">
+          <i class="fa-solid fa-calendar-plus"></i> Novo Evento
+        </h3>
+        <button class="modal-close" id="btn-fechar-form" aria-label="Fechar formulário">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="form-evento" class="modal-content" style="gap: 1.25rem;">
+        <input type="hidden" id="evento-id" value="">
+        <input type="hidden" id="campo-visibilidade-evento" value="publico">
+
+        <!-- 1ª Opção: Visibilidade do Evento (Evento Público vs Evento Interno) -->
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fa-solid fa-eye"></i> Tipo de Evento / Visibilidade <span class="required">*</span>
+          </label>
+          <div class="visibility-selector-grid">
+            <button type="button" class="visibility-option-btn active" id="btn-visibilidade-publico" data-visibilidade="publico" aria-pressed="true">
+              <div class="visibility-option-top">
+                <div class="visibility-option-icon icon-publico">
+                  <i class="fa-solid fa-globe"></i>
+                </div>
+                <span class="visibility-option-title">Evento Público</span>
+                <span class="visibility-option-check"><i class="fa-solid fa-circle-check"></i></span>
+              </div>
+              <p class="visibility-option-desc">Evento aparece no painel público para todos colaboradores visualizarem.</p>
+            </button>
+
+            <button type="button" class="visibility-option-btn" id="btn-visibilidade-interno" data-visibilidade="interno" aria-pressed="false">
+              <div class="visibility-option-top">
+                <div class="visibility-option-icon icon-interno">
+                  <i class="fa-solid fa-lock"></i>
+                </div>
+                <span class="visibility-option-title">Evento Interno</span>
+                <span class="visibility-option-check"><i class="fa-regular fa-circle"></i></span>
+              </div>
+              <p class="visibility-option-desc">Evento aparece somente no painel administrativo (Acesso de administradores).</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Assunto -->
+        <div class="form-group">
+          <label class="form-label" for="campo-assunto">
+            <i class="fa-solid fa-heading"></i> Assunto / Nome do Evento <span class="required">*</span>
+          </label>
+          <input type="text" id="campo-assunto" class="form-input" placeholder="Ex: Town Hall Trimestral, Workshop, Conferência..." required>
+        </div>
+
+        <!-- Data e Horários (Início e Fim) -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="campo-data">
+              <i class="fa-regular fa-calendar-days"></i> <span id="label-campo-data">Data do Evento</span> <span class="required">*</span>
+            </label>
+            <input type="date" id="campo-data" class="form-input custom-date-input" style="cursor: pointer;" required>
+
+            <!-- Checkbox para ativar repetição por múltiplos dias -->
+            <div id="wrapper-chk-repetir-dias" style="margin-top: 0.35rem;">
+              <label class="time-checkbox-toggle" for="chk-repetir-dias">
+                <input type="checkbox" id="chk-repetir-dias">
+                <span><i class="fa-solid fa-calendar-week"></i> Repetir por múltiplos dias (Período)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div style="display: flex; gap: 0.75rem; align-items: flex-end;">
+              <div style="flex: 1;">
+                <label class="form-label" for="campo-hora-inicio">
+                  <i class="fa-regular fa-clock"></i> Horário de Início <span class="required">*</span>
+                </label>
+                <input type="time" id="campo-hora-inicio" class="form-input" required>
+              </div>
+
+              <div id="container-hora-fim" style="flex: 1; display: none;">
+                <label class="form-label" for="campo-hora-fim">
+                  <i class="fa-regular fa-clock"></i> Horário de Término
+                </label>
+                <input type="time" id="campo-hora-fim" class="form-input">
+              </div>
+            </div>
+
+            <!-- Checkbox para ativar horário de fim -->
+            <div style="margin-top: 0.35rem;">
+              <label class="time-checkbox-toggle">
+                <input type="checkbox" id="chk-tem-hora-fim">
+                <span>Possui horário de término</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Painel Expansível de Múltiplos Dias / Período -->
+        <div id="container-repeticao-dias" style="display: none; background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: var(--radius-sm); padding: 0.85rem 1rem; margin-top: -0.5rem; margin-bottom: 0.25rem;">
+          <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 200px;">
+              <label class="form-label" for="campo-data-fim" style="font-size: 0.82rem; color: #166534; font-weight: 700;">
+                <i class="fa-solid fa-calendar-check"></i> Data Final do Período <span class="required">*</span>
+              </label>
+              <input type="date" id="campo-data-fim" class="form-input custom-date-input" style="background: #FFFFFF; cursor: pointer;">
+            </div>
+
+            <div style="flex: 1; min-width: 220px;">
+              <label class="form-label" style="font-size: 0.82rem; color: #166534; font-weight: 700;">
+                <i class="fa-solid fa-filter"></i> Dias de Ocorrência
+              </label>
+              <div style="display: flex; gap: 0.75rem; align-items: center; margin-top: 0.4rem; flex-wrap: wrap;">
+                <label style="font-size: 0.82rem; color: #14532D; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600;">
+                  <input type="radio" name="opcao-repeticao-dias" value="todos" checked style="accent-color: #16A34A;">
+                  <span>Todos os dias</span>
+                </label>
+                <label style="font-size: 0.82rem; color: #14532D; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600;">
+                  <input type="radio" name="opcao-repeticao-dias" value="uteis" style="accent-color: #16A34A;">
+                  <span>Apenas dias úteis (Seg a Sex)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div id="resumo-repeticao-dias" style="margin-top: 0.6rem; font-size: 0.82rem; color: #15803D; font-weight: 600; display: flex; align-items: center; gap: 0.4rem;">
+            <i class="fa-solid fa-circle-info"></i>
+            <span id="texto-resumo-repeticao">Informe a data final para calcular os dias</span>
+          </div>
+        </div>
+
+        <!-- Local / Espaço (Suporte a Múltiplos Locais) -->
+        <div class="form-group">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.4rem;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+              <label class="form-label" style="margin-bottom: 0;">
+                <i class="fa-solid fa-location-dot"></i> Local / Espaço <span class="required">*</span>
+              </label>
+              <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 500;">
+                (Selecione um ou mais locais)
+              </span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <span id="contador-locais-selecionados" class="tag tag-blue" style="font-size: 0.75rem;">0 selecionados</span>
+              <button type="button" id="btn-limpar-locais-evento" class="btn-select-group" style="color: var(--text-muted); background: #F1F5F9; font-size: 0.75rem;">Limpar</button>
+              <button type="button" id="btn-atalho-novo-local" class="btn-secondary" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;" title="Adicionar novo local à lista fixa de espaços">
+                <i class="fa-solid fa-plus"></i> Novo Local
+              </button>
+            </div>
+          </div>
+
+          <!-- Select oculto mantido para compatibilidade -->
+          <select id="campo-local" class="form-select" style="display: none;">
+            <option value="">Selecione um local...</option>
+          </select>
+
+          <!-- Seletor de Múltiplos Locais em Chips -->
+          <div class="chips-selector" id="chips-locais-evento-container">
+            <!-- Chips de locais gerados dinamicamente via JS -->
+          </div>
+
+          <!-- Campo para digitação livre quando selecionado 'Outros' -->
+          <div id="container-local-outro" style="display: none; margin-top: 0.5rem; animation: tvFadeIn 0.2s ease;">
+            <label class="form-label" for="campo-local-outro" style="font-size: 0.8rem; color: var(--brand-primary-light); font-weight: 700;">
+              <i class="fa-solid fa-pen-to-square"></i> Digite o Local Externo / Personalizado: <span class="required">*</span>
+            </label>
+            <input type="text" id="campo-local-outro" class="form-input" placeholder="Ex: Centro de Convenções, Parque Municipal, Visita Técnica...">
+            <span style="font-size: 0.72rem; color: var(--text-muted); display: block; margin-top: 0.25rem;">
+              <i class="fa-solid fa-circle-info"></i> Locais personalizados são gravados neste evento sem serem adicionados à lista fixa de espaços cadastrados.
+            </span>
+          </div>
+        </div>
+
+        <!-- Alerta de Conflito de Horário / Local -->
+        <div id="alerta-conflito-horario" class="alert-conflito-box" style="display: none; background: #FEF2F2; border: 1px solid #FCA5A5; border-left: 4px solid #DC2626; border-radius: var(--radius-sm); padding: 0.85rem 1rem; margin-top: -0.25rem;">
+          <div style="display: flex; align-items: flex-start; gap: 0.65rem;">
+            <i class="fa-solid fa-triangle-exclamation" style="color: #DC2626; font-size: 1.1rem; margin-top: 0.15rem; flex-shrink: 0;"></i>
+            <div style="flex: 1;">
+              <strong style="color: #991B1B; font-size: 0.88rem; display: block; margin-bottom: 0.2rem;">Conflito de Horário e Local Detectado!</strong>
+              <p id="texto-alerta-conflito" style="color: #7F1D1D; font-size: 0.82rem; line-height: 1.4; margin: 0;"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Público Esperado, Aberto por (Solicitante) e Responsável -->
+        <div class="form-row" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+          <div class="form-group">
+            <label class="form-label" for="campo-publico-esperado">
+              <i class="fa-solid fa-users"></i> Público Esperado (nº de pessoas)
+            </label>
+            <input type="number" id="campo-publico-esperado" class="form-input" min="0" placeholder="Ex: 150">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="campo-aberto-por">
+              <i class="fa-solid fa-user-pen"></i> Aberto por (Solicitante)
+            </label>
+            <input type="text" id="campo-aberto-por" class="form-input" placeholder="Ex: Operações, Marketing, Diretoria...">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="campo-responsavel">
+              <i class="fa-solid fa-user-tie"></i> Responsável
+            </label>
+            <input type="text" id="campo-responsavel" class="form-input" placeholder="Ex: Gestor de Eventos, Líder da Área...">
+          </div>
+        </div>
+
+        <!-- Múltipla Escolha: Áreas de Apoio -->
+        <div class="form-group">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.4rem;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+              <label class="form-label" style="margin-bottom: 0;">
+                <i class="fa-solid fa-handshake-angle"></i> Áreas de apoio necessárias
+              </label>
+              <span class="tag tag-amber" style="font-size: 0.72rem; padding: 0.15rem 0.45rem; font-weight: 700;" title="Solicitações com apoio e quantidades exigem no mínimo 5 dias de antecedência">
+                <i class="fa-solid fa-clock-rotate-left"></i> Mínimo 5 dias de antecedência
+              </span>
+            </div>
+            <div style="font-size: 0.75rem; display: flex; gap: 0.5rem;">
+              <button type="button" id="btn-marcar-todos-apoios" class="btn-select-group">Marcar Todos</button>
+              <button type="button" id="btn-limpar-apoios" class="btn-select-group" style="color: var(--text-muted); background: #F1F5F9;">Limpar</button>
+            </div>
+          </div>
+
+          <!-- Alerta de Bloqueio por Prazo Insuficiente (< 5 dias) -->
+          <div id="alerta-antecedencia-apoio" class="alert-antecedencia-box" style="display: none; background: #FEF2F2; border: 1px solid #FCA5A5; border-left: 4px solid #DC2626; border-radius: var(--radius-sm); padding: 0.85rem 1rem; margin-bottom: 0.75rem; animation: tvFadeIn 0.2s ease;">
+            <div style="display: flex; align-items: flex-start; gap: 0.65rem;">
+              <i class="fa-solid fa-triangle-exclamation" style="color: #DC2626; font-size: 1.1rem; margin-top: 0.15rem; flex-shrink: 0;"></i>
+              <div style="flex: 1;">
+                <strong style="color: #991B1B; font-size: 0.88rem; display: block; margin-bottom: 0.2rem;">Prazo Insuficiente para Solicitação de Apoio!</strong>
+                <p id="texto-alerta-antecedencia" style="color: #7F1D1D; font-size: 0.82rem; line-height: 1.4; margin: 0;"></p>
+              </div>
+            </div>
+          </div>
+          
+          <div class="chips-selector" id="chips-apoio-container">
+            <!-- Chips gerados dinamicamente via JS em ordem alfabética -->
+          </div>
+
+          <!-- Container para Detalhes Específicos das Áreas Selecionadas -->
+          <div id="detalhes-apoios-container" class="detalhes-apoios-list">
+            <!-- Injetado dinamicamente via JS ao marcar/desmarcar apoio -->
+          </div>
+        </div>
+
+        <!-- Múltipla Escolha: Árvore de Segmentos -->
+        <div class="form-group">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+            <label class="form-label">
+              <i class="fa-solid fa-network-wired"></i> Segmentos e Grupos Envolvidos <span id="obrigatorio-segmentos" class="required">*</span>
+            </label>
+            <div style="font-size: 0.75rem;">
+              <span id="contador-segmentos-selecionados" class="tag tag-blue" style="font-size: 0.75rem;">0 selecionados</span>
+            </div>
+          </div>
+
+          <div class="tree-container">
+            
+            <!-- Atalho: Todos os Segmentos -->
+            <div class="tree-quick-bar">
+              <label class="btn-shortcut-all" style="cursor: pointer;">
+                <input type="checkbox" id="chk-todos-segmentos" style="width: 18px; height: 18px; accent-color: var(--brand-accent);">
+                <span>⭐ Selecionar TODOS os Segmentos / Grupos</span>
+              </label>
+            </div>
+
+            <!-- Grupos Hierárquicos com Turmas -->
+            <div id="tree-grupos-container" style="display: flex; flex-direction: column; gap: 0.75rem;">
+              <!-- Gerado dinamicamente via JS -->
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Observações / Descrição -->
+        <div class="form-group">
+          <label class="form-label" for="campo-observacoes">
+            <i class="fa-solid fa-align-left"></i> Observações e Informações Gerais (Opcional)
+          </label>
+          <textarea id="campo-observacoes" class="form-textarea" rows="3" placeholder="Informações extras para os participantes ou orientações gerais..."></textarea>
+        </div>
+
+        <div class="modal-footer" style="padding-left: 0; padding-right: 0; margin-top: 0.5rem;">
+          <button type="button" class="btn-secondary" id="btn-cancelar-form">Cancelar</button>
+          <button type="submit" class="btn-primary" id="btn-salvar-evento">
+            <i class="fa-solid fa-floppy-disk"></i> Salvar Evento
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL DE GERENCIAMENTO DE LOCAIS -->
+  <div class="modal-backdrop" id="modal-gerenciar-locais" role="dialog" aria-modal="true" aria-labelledby="modal-locais-titulo">
+    <div class="modal-box" style="max-width: 660px;">
+      <div class="modal-header">
+        <h3 id="modal-locais-titulo">
+          <i class="fa-solid fa-building-circle-gear"></i> Locais e Espaços Cadastrados
+        </h3>
+        <button class="modal-close" id="btn-fechar-locais" aria-label="Fechar">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-content" style="gap: 1.25rem;">
+        <form id="form-novo-local" style="display: flex; gap: 0.5rem; align-items: flex-end; background: #F8FAFC; padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
+          <div class="form-group" style="flex: 1;">
+            <label class="form-label" for="input-nome-local" style="font-size: 0.8rem;">
+              <i class="fa-solid fa-location-dot"></i> Nome do Local / Espaço
+            </label>
+            <input type="text" id="input-nome-local" class="form-input" placeholder="Ex: Auditório Central, Sala Maker..." required>
+          </div>
+          <button type="submit" id="btn-salvar-local" class="btn-primary" style="padding: 0.75rem 1.1rem; white-space: nowrap;">
+            <i class="fa-solid fa-plus"></i> Adicionar
+          </button>
+        </form>
+
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <h4 style="font-size: 0.9rem; font-weight: 700; color: var(--text-secondary);">
+              Locais Cadastrados (<span id="total-locais-badge">0</span>)
+            </h4>
+          </div>
+          <div id="lista-locais-container" class="lista-locais-grid">
+            <!-- Gerado dinamicamente via JS -->
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="btn-concluir-locais">Concluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE GESTÃO DE EXCEÇÕES DA REGRA DE 5 DIAS -->
+  <div class="modal-backdrop" id="modal-gerenciar-permissoes" role="dialog" aria-modal="true" aria-labelledby="modal-permissoes-titulo">
+    <div class="modal-box" style="max-width: 580px;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #0F172A 0%, #3730A3 100%);">
+        <h3 id="modal-permissoes-titulo" style="color: #FFFFFF;">
+          <i class="fa-solid fa-user-shield" style="color: #C7D2FE;"></i> Exceções da Regra de 5 Dias
+        </h3>
+        <button class="modal-close" id="btn-fechar-permissoes" aria-label="Fechar">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-content" style="gap: 1.25rem;">
+        <div style="background: #EEF2FF; border: 1px solid #C7D2FE; border-radius: var(--radius-sm); padding: 0.85rem; font-size: 0.82rem; color: #312E81; line-height: 1.45;">
+          <i class="fa-solid fa-circle-info" style="color: #4F46E5; margin-right: 0.35rem;"></i>
+          <strong>Controle de Exceções:</strong> Por regra padrão, agendamentos com áreas de apoio (Copa, Audiovisual, Manutenção, etc.) exigem ao menos 5 dias de antecedência. Os usuários listados abaixo têm autorização especial para ignorar essa restrição em situações urgentes.
+        </div>
+
+        <form id="form-nova-permissao" style="display: flex; gap: 0.5rem; align-items: flex-end; background: #F8FAFC; padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
+          <div class="form-group" style="flex: 1;">
+            <label class="form-label" for="input-email-permissao" style="font-size: 0.8rem;">
+              <i class="fa-solid fa-envelope"></i> E-mail do Administrador Autorizado
+            </label>
+            <input type="email" id="input-email-permissao" class="form-input" placeholder="ex: gestor@suaempresa.com" required>
+          </div>
+          <button type="submit" id="btn-salvar-permissao" class="btn-primary" style="padding: 0.75rem 1.1rem; white-space: nowrap; background: #4F46E5; border-color: #4338CA;">
+            <i class="fa-solid fa-user-plus"></i> Autorizar
+          </button>
+        </form>
+
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <h4 style="font-size: 0.9rem; font-weight: 700; color: var(--text-secondary);">
+              Usuários Autorizados para Exceções (<span id="total-permissoes-badge">0</span>)
+            </h4>
+          </div>
+          <div id="lista-permissoes-container" class="lista-permissoes-grid" style="display: flex; flex-direction: column; gap: 0.5rem; max-height: 240px; overflow-y: auto;">
+            <!-- Renderizado dinamicamente via JS -->
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="btn-concluir-permissoes">Concluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. MODAL DE RESERVA DIRETA DE SALA / ESPAÇO -->
+  <div class="modal-backdrop" id="modal-reserva-sala" role="dialog" aria-modal="true" aria-labelledby="modal-reserva-titulo">
+    <div class="modal-box" style="max-width: 620px;">
+      
+      <div class="modal-header" style="background: linear-gradient(135deg, #1E1B4B 0%, #312E81 100%);">
+        <h3 id="modal-reserva-titulo" style="color: #FFFFFF;">
+          <i class="fa-solid fa-door-open" style="color: #A5B4FC;"></i> Reservar Sala / Espaço
+        </h3>
+        <button class="modal-close" id="btn-fechar-reserva-sala" aria-label="Fechar">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="form-reserva-sala" class="modal-content" style="gap: 1.15rem; padding: 1.5rem;">
+        <input type="hidden" id="reserva-sala-id" value="">
+
+        <!-- Seleção de Local e Data -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="reserva-campo-local">
+              <i class="fa-solid fa-location-dot"></i> Sala / Espaço <span class="required">*</span>
+            </label>
+            <select id="reserva-campo-local" class="form-select" required>
+              <option value="">Selecione um local...</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="reserva-campo-data">
+              <i class="fa-regular fa-calendar-days"></i> <span id="reserva-label-campo-data">Data da Reserva</span> <span class="required">*</span>
+            </label>
+            <input type="date" id="reserva-campo-data" class="form-input custom-date-input" style="cursor: pointer;" required>
+
+            <!-- Checkbox para ativar repetição por múltiplos dias na reserva -->
+            <div id="reserva-wrapper-chk-repetir-dias" style="margin-top: 0.35rem;">
+              <label class="time-checkbox-toggle" for="reserva-chk-repetir-dias">
+                <input type="checkbox" id="reserva-chk-repetir-dias">
+                <span><i class="fa-solid fa-calendar-week"></i> Repetir por múltiplos dias (Período)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Painel Expansível de Múltiplos Dias na Reserva -->
+        <div id="reserva-container-repeticao-dias" style="display: none; background: #EEF2FF; border: 1px solid #C7D2FE; border-radius: var(--radius-sm); padding: 0.85rem 1rem; margin-top: -0.5rem; margin-bottom: 0.25rem;">
+          <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 200px;">
+              <label class="form-label" for="reserva-campo-data-fim" style="font-size: 0.82rem; color: #3730A3; font-weight: 700;">
+                <i class="fa-solid fa-calendar-check"></i> Data Final do Período <span class="required">*</span>
+              </label>
+              <input type="date" id="reserva-campo-data-fim" class="form-input custom-date-input" style="background: #FFFFFF; cursor: pointer;">
+            </div>
+
+            <div style="flex: 1; min-width: 220px;">
+              <label class="form-label" style="font-size: 0.82rem; color: #3730A3; font-weight: 700;">
+                <i class="fa-solid fa-filter"></i> Dias de Ocorrência
+              </label>
+              <div style="display: flex; gap: 0.75rem; align-items: center; margin-top: 0.4rem; flex-wrap: wrap;">
+                <label style="font-size: 0.82rem; color: #312E81; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600;">
+                  <input type="radio" name="reserva-opcao-repeticao-dias" value="todos" checked style="accent-color: #4338CA;">
+                  <span>Todos os dias</span>
+                </label>
+                <label style="font-size: 0.82rem; color: #312E81; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600;">
+                  <input type="radio" name="reserva-opcao-repeticao-dias" value="uteis" style="accent-color: #4338CA;">
+                  <span>Apenas dias úteis (Seg a Sex)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div id="reserva-resumo-repeticao-dias" style="margin-top: 0.6rem; font-size: 0.82rem; color: #4338CA; font-weight: 600; display: flex; align-items: center; gap: 0.4rem;">
+            <i class="fa-solid fa-circle-info"></i>
+            <span id="reserva-texto-resumo-repeticao">Informe a data final para calcular os dias</span>
+          </div>
+        </div>
+
+        <!-- Horários (Início e Término com regra mínima de 30 min) -->
+        <div class="form-group">
+          <div style="display: flex; gap: 0.75rem; align-items: flex-end;">
+            <div style="flex: 1;">
+              <label class="form-label" for="reserva-hora-inicio">
+                <i class="fa-regular fa-clock"></i> Horário de Início <span class="required">*</span>
+              </label>
+              <input type="time" id="reserva-hora-inicio" class="form-input" required>
+            </div>
+
+            <div id="reserva-container-hora-fim" style="flex: 1; display: none;">
+              <label class="form-label" for="reserva-hora-fim">
+                <i class="fa-regular fa-clock"></i> Horário de Término
+              </label>
+              <input type="time" id="reserva-hora-fim" class="form-input">
+            </div>
+          </div>
+
+          <!-- Checkbox para ativar horário de término -->
+          <div style="margin-top: 0.35rem;">
+            <label class="time-checkbox-toggle">
+              <input type="checkbox" id="reserva-chk-tem-hora-fim">
+              <span>Possui horário de término</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Alerta de Conflito em tempo real -->
+        <div id="reserva-alerta-conflito" class="alert-conflito-box" style="display: none; background: #FEF2F2; border: 1px solid #FCA5A5; border-left: 4px solid #DC2626; border-radius: var(--radius-sm); padding: 0.85rem 1rem; margin-top: -0.25rem;">
+          <div style="display: flex; align-items: flex-start; gap: 0.65rem;">
+            <i class="fa-solid fa-triangle-exclamation" style="color: #DC2626; font-size: 1.1rem; margin-top: 0.15rem; flex-shrink: 0;"></i>
+            <div style="flex: 1;">
+              <strong style="color: #991B1B; font-size: 0.88rem; display: block; margin-bottom: 0.2rem;">Conflito de Horário e Sala Detectado!</strong>
+              <p id="reserva-texto-conflito" style="color: #7F1D1D; font-size: 0.82rem; line-height: 1.4; margin: 0;"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Motivo / Finalidade da Reserva -->
+        <div class="form-group">
+          <label class="form-label" for="reserva-campo-motivo">
+            <i class="fa-solid fa-bookmark"></i> Motivo / Finalidade da Reserva <span class="required">*</span>
+          </label>
+          <input type="text" id="reserva-campo-motivo" class="form-input" placeholder="Ex: Reunião de Departamento, Treinamento, Gravação, Entrevista..." required>
+        </div>
+
+        <!-- Aberto por (Solicitante) e Responsável -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="reserva-campo-aberto-por">
+              <i class="fa-solid fa-user-pen"></i> Aberto por (Solicitante)
+            </label>
+            <input type="text" id="reserva-campo-aberto-por" class="form-input" placeholder="Ex: Operações, Marketing, Diretoria...">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="reserva-campo-responsavel">
+              <i class="fa-solid fa-user-tie"></i> Responsável
+            </label>
+            <input type="text" id="reserva-campo-responsavel" class="form-input" placeholder="Ex: Gestor ou Organizador Responsável...">
+          </div>
+        </div>
+
+        <!-- Público Esperado e Observações -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="reserva-campo-publico">
+              <i class="fa-solid fa-users"></i> Público Esperado (opcional)
+            </label>
+            <input type="number" id="reserva-campo-publico" class="form-input" min="0" placeholder="Ex: 30">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="reserva-campo-observacoes">
+              <i class="fa-regular fa-comment-dots"></i> Observações adicionais
+            </label>
+            <input type="text" id="reserva-campo-observacoes" class="form-input" placeholder="Ex: Chave retirada na recepção...">
+          </div>
+        </div>
+
+        <!-- Rodapé do Modal -->
+        <div class="modal-footer" style="padding-top: 0.85rem; border-top: 1px solid var(--border-subtle); display: flex; justify-content: flex-end; gap: 0.75rem; margin: 0; padding-bottom: 0;">
+          <button type="button" class="btn-secondary" id="btn-cancelar-reserva-sala">Cancelar</button>
+          <button type="submit" class="btn-primary" id="btn-salvar-reserva-sala" style="background: #4338CA; border-color: #3730A3;">
+            <i class="fa-solid fa-check"></i> Salvar Reserva
+          </button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- 5. MODAL DE CONFIRMAÇÃO DE EXCLUSÃO COM MOTIVO OBRIGATÓRIO -->
+  <div class="modal-backdrop" id="modal-confirm-delete" role="dialog" aria-modal="true" aria-labelledby="modal-delete-titulo">
+    <div class="modal-box" style="max-width: 480px;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #7F1D1D 0%, #991B1B 100%);">
+        <h3 id="modal-delete-titulo" style="color: #FFFFFF;">
+          <i class="fa-solid fa-triangle-exclamation" style="color: #FCA5A5;"></i> Confirmar Exclusão / Cancelamento
+        </h3>
+        <button class="modal-close" id="btn-fechar-delete" aria-label="Fechar">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-content" style="padding: 1.35rem; gap: 1rem;">
+        <p style="font-size: 0.95rem; color: var(--text-primary); margin: 0;">
+          Tem certeza que deseja cancelar e excluir o evento <strong id="delete-evento-nome"></strong>?
+        </p>
+
+        <!-- Campo Obrigatório: Motivo da Exclusão -->
+        <div class="form-group" style="margin-top: 0.25rem;">
+          <label class="form-label" for="input-motivo-delete" style="font-size: 0.85rem; font-weight: 700; color: #991B1B;">
+            <i class="fa-solid fa-comment-dots"></i> Motivo da Exclusão / Cancelamento: <span style="color: #DC2626;">*</span>
+          </label>
+          <textarea id="input-motivo-delete" class="form-input" rows="3" placeholder="Informe obrigatoriamente o motivo do cancelamento / exclusão deste evento..." required style="resize: vertical; font-size: 0.85rem; border-color: #FCA5A5;"></textarea>
+          <div id="erro-motivo-delete" style="color: #DC2626; font-size: 0.78rem; margin-top: 0.25rem; display: none; font-weight: 600;">
+            <i class="fa-solid fa-circle-exclamation"></i> Por favor, informe o motivo da exclusão.
+          </div>
+        </div>
+
+        <div style="background: #FEF2F2; border: 1px solid #FECACA; border-left: 3px solid #DC2626; border-radius: var(--radius-sm); padding: 0.65rem 0.85rem; font-size: 0.8rem; color: #991B1B; line-height: 1.4;">
+          <i class="fa-solid fa-circle-info"></i> O evento será arquivado no <strong>Histórico</strong> identificado com um <i class="fa-solid fa-xmark" style="font-weight: 900;"></i>, registrando seu usuário (nome.sobrenome), data e o motivo informado.
+        </div>
+
+        <!-- Opções para evento de período / repetido -->
+        <div id="container-opcoes-delete-repeticao" style="display: none; padding: 0.85rem; background: #FEF2F2; border-radius: var(--radius-sm); border: 1px solid #FCA5A5;">
+          <p style="font-size: 0.85rem; font-weight: 700; color: #991B1B; margin-bottom: 0.5rem;">
+            <i class="fa-solid fa-calendar-week"></i> Este evento faz parte de uma série de múltiplos dias:
+          </p>
+          <div style="display: flex; flex-direction: column; gap: 0.45rem;">
+            <label style="font-size: 0.82rem; color: #7F1D1D; display: flex; align-items: center; gap: 0.45rem; cursor: pointer; font-weight: 600;">
+              <input type="radio" name="opcao-delete-serie" value="unico" checked style="accent-color: #DC2626;">
+              <span id="label-delete-apenas-este">Excluir apenas o agendamento deste dia</span>
+            </label>
+            <label style="font-size: 0.82rem; color: #7F1D1D; display: flex; align-items: center; gap: 0.45rem; cursor: pointer; font-weight: 600;">
+              <input type="radio" name="opcao-delete-serie" value="todos" style="accent-color: #DC2626;">
+              <span id="label-delete-todos-serie">Excluir todos os dias deste período</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="btn-cancelar-delete">Cancelar</button>
+        <button type="button" class="btn-danger" id="btn-confirmar-delete">
+          <i class="fa-solid fa-trash"></i> Confirmar Exclusão
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. MODAL DE VINCULAR / LINKAR SALAS COMPARTILHADAS -->
+  <div class="modal-backdrop" id="modal-vincular-salas" role="dialog" aria-modal="true" aria-labelledby="modal-vincular-titulo">
+    <div class="modal-box" style="max-width: 540px;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #0F172A 0%, #4F46E5 100%);">
+        <h3 id="modal-vincular-titulo" style="color: #FFFFFF;">
+          <i class="fa-solid fa-link" style="color: #C7D2FE;"></i> Linkar / Vincular Salas Compartilhadas
+        </h3>
+        <button class="modal-close" id="btn-fechar-vincular-salas" aria-label="Fechar">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-content" style="gap: 1.1rem; padding: 1.25rem;">
+        <div style="background: #EEF2FF; border: 1px solid #C7D2FE; border-left: 4px solid #4F46E5; padding: 0.85rem 1rem; border-radius: var(--radius-sm); font-size: 0.85rem; color: #312E81; line-height: 1.4;">
+          <div style="font-weight: 700; margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.4rem;">
+            <i class="fa-solid fa-circle-info"></i> Como funciona a vinculação de salas?
+          </div>
+          <div>
+            Selecione as salas que compartilham o mesmo espaço físico ou divisória (por exemplo: <strong>Auditório Principal</strong> subdividido em <strong>Sala Modular A</strong> e <strong>Sala Modular B</strong>).
+          </div>
+          <div style="margin-top: 0.35rem; font-size: 0.8rem; color: #3730A3;">
+            💡 Quando qualquer uma dessas salas estiver reservada em determinado horário, as outras salas vinculadas ficarão <strong>automaticamente ocupadas/bloqueadas</strong> para novas reservas no mesmo intervalo.
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.25rem;">
+            Espaço Selecionado:
+          </div>
+          <div style="font-size: 1.15rem; font-weight: 800; color: var(--brand-primary); display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fa-solid fa-location-dot" style="color: var(--brand-primary-light);"></i>
+            <span id="txt-nome-sala-vincular">Nome da Sala</span>
+          </div>
+        </div>
+
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+            <label style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary);">
+              Salas que entram em conflito com este espaço:
+            </label>
+            <span id="badge-total-vinculadas" class="tag tag-blue" style="font-size: 0.75rem;">0 selecionadas</span>
+          </div>
+          <div id="lista-checkboxes-vincular" style="max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.65rem; background: #F8FAFC; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
+            <!-- Renderizado dinamicamente via JS com checkboxes das outras salas -->
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="btn-cancelar-vincular">Cancelar</button>
+        <button type="button" class="btn-primary" id="btn-salvar-vinculos">
+          <i class="fa-solid fa-floppy-disk"></i> Salvar Vínculos
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE GERAÇÃO DE RELATÓRIO OPERACIONAL (PDF) -->
+  <div class="modal-backdrop" id="modal-gerar-relatorio" role="dialog" aria-modal="true" aria-labelledby="modal-relatorio-titulo">
+    <div class="modal-box" style="max-width: 820px;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #065F46 0%, #047857 100%);">
+        <h3 id="modal-relatorio-titulo" style="color: #FFFFFF;">
+          <i class="fa-solid fa-file-pdf" style="color: #6EE7B7;"></i> Gerador de Relatório de Eventos (PDF)
+        </h3>
+        <button class="modal-close" id="btn-fechar-relatorio" aria-label="Fechar modal" style="color: #FFFFFF;">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="modal-content" style="gap: 1.15rem; max-height: calc(85vh - 120px); overflow-y: auto; padding: 1.25rem;">
+        
+        <!-- Alerta Informativo -->
+        <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-left: 4px solid #10B981; border-radius: var(--radius-sm); padding: 0.75rem 1rem; font-size: 0.85rem; color: #166534; line-height: 1.45;">
+          <i class="fa-solid fa-circle-info" style="color: #059669;"></i>
+          Gere um documento PDF operacional consolidado com todas as necessidades de apoio, quantidade de funcionários, horários e público.
+          <strong>É obrigatório selecionar ao menos uma dimensão (Área de Apoio, Espaço ou Segmento).</strong>
+        </div>
+
+        <!-- Seletor de Período de Datas -->
+        <div class="relatorio-section-card">
+          <div class="relatorio-section-header">
+            <span class="relatorio-section-title">
+              <i class="fa-regular fa-calendar-days" style="color: var(--brand-primary-light);"></i>
+              Período de Dias (Filtro por Data)
+            </span>
+            <span style="font-size: 0.75rem; color: var(--text-muted); font-style: italic;">Opcional: Deixe vazio para considerar todo o período</span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <div class="form-group">
+              <label class="form-label" for="relatorio-data-inicio" style="font-size: 0.78rem;">Data Inicial:</label>
+              <input type="date" id="relatorio-data-inicio" class="form-input custom-date-filter" style="cursor: pointer;">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="relatorio-data-fim" style="font-size: 0.78rem;">Data Final:</label>
+              <input type="date" id="relatorio-data-fim" class="form-input custom-date-filter" style="cursor: pointer;">
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.25rem;">
+            <button type="button" class="btn-date-shortcut" id="btn-rel-atalho-hoje">Hoje</button>
+            <button type="button" class="btn-date-shortcut" id="btn-rel-atalho-esta-semana">Esta Semana</button>
+            <button type="button" class="btn-date-shortcut" id="btn-rel-atalho-15-dias">Próximos 15 dias</button>
+            <button type="button" class="btn-date-shortcut" id="btn-rel-atalho-este-mes">Este Mês</button>
+            <button type="button" class="btn-date-shortcut" id="btn-rel-atalho-prox-mes">Próximo Mês</button>
+            <button type="button" class="btn-date-shortcut" id="btn-rel-atalho-limpar" style="color: #991B1B; border-color: #FECACA;">Limpar Período</button>
+          </div>
+        </div>
+
+        <!-- Filtro 1: Áreas de Apoio -->
+        <div class="relatorio-section-card">
+          <div class="relatorio-section-header">
+            <span class="relatorio-section-title">
+              <i class="fa-solid fa-handshake-angle" style="color: #4F46E5;"></i>
+              Áreas de Apoio Solicitadas
+              <span id="relatorio-badge-apoios" class="tag tag-blue" style="font-size: 0.72rem; padding: 0.15rem 0.5rem;">0 selecionadas</span>
+            </span>
+            <div style="display: flex; gap: 0.4rem;">
+              <button type="button" class="btn-secondary" id="btn-rel-marcar-todos-apoios" style="padding: 0.25rem 0.55rem; font-size: 0.75rem;">
+                <i class="fa-solid fa-check-double"></i> Marcar Todas
+              </button>
+              <button type="button" class="btn-secondary" id="btn-rel-limpar-apoios" style="padding: 0.25rem 0.55rem; font-size: 0.75rem;">
+                <i class="fa-solid fa-eraser"></i> Desmarcar
+              </button>
+            </div>
+          </div>
+          <div id="relatorio-chips-apoio-container" class="relatorio-chips-grid">
+            <!-- Gerado dinamicamente via JS -->
+          </div>
+        </div>
+
+        <!-- Filtro 2: Espaços / Locais -->
+        <div class="relatorio-section-card">
+          <div class="relatorio-section-header">
+            <span class="relatorio-section-title">
+              <i class="fa-solid fa-location-dot" style="color: #10B981;"></i>
+              Espaços / Locais Cadastrados
+              <span id="relatorio-badge-locais" class="tag tag-emerald" style="font-size: 0.72rem; padding: 0.15rem 0.5rem;">0 selecionados</span>
+            </span>
+            <div style="display: flex; gap: 0.4rem;">
+              <button type="button" class="btn-secondary" id="btn-rel-marcar-todos-locais" style="padding: 0.25rem 0.55rem; font-size: 0.75rem;">
+                <i class="fa-solid fa-check-double"></i> Marcar Todos
+              </button>
+              <button type="button" class="btn-secondary" id="btn-rel-limpar-locais" style="padding: 0.25rem 0.55rem; font-size: 0.75rem;">
+                <i class="fa-solid fa-eraser"></i> Desmarcar
+              </button>
+            </div>
+          </div>
+          <div id="relatorio-chips-locais-container" class="relatorio-chips-grid">
+            <!-- Gerado dinamicamente via JS -->
+          </div>
+        </div>
+
+        <!-- Filtro 3: Segmentos e Turmas -->
+        <div class="relatorio-section-card">
+          <div class="relatorio-section-header">
+            <span class="relatorio-section-title">
+              <i class="fa-solid fa-users" style="color: #6366F1;"></i>
+              Segmentos e Grupos
+              <span id="relatorio-badge-segmentos" class="tag tag-amber" style="font-size: 0.72rem; padding: 0.15rem 0.5rem;">0 selecionados</span>
+            </span>
+            <div style="display: flex; gap: 0.4rem;">
+              <button type="button" class="btn-secondary" id="btn-rel-marcar-todos-segmentos" style="padding: 0.25rem 0.55rem; font-size: 0.75rem;">
+                <i class="fa-solid fa-check-double"></i> Todos Segmentos
+              </button>
+              <button type="button" class="btn-secondary" id="btn-rel-limpar-segmentos" style="padding: 0.25rem 0.55rem; font-size: 0.75rem;">
+                <i class="fa-solid fa-eraser"></i> Desmarcar
+              </button>
+            </div>
+          </div>
+          <div id="relatorio-chips-segmentos-container" class="relatorio-chips-grid">
+            <!-- Gerado dinamicamente via JS -->
+          </div>
+        </div>
+
+        <!-- Opções de Status -->
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; background: #FFFFFF; border: 1px solid var(--border-subtle); padding: 0.85rem 1rem; border-radius: var(--radius-sm);">
+          <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-primary);">
+            <i class="fa-solid fa-filter"></i> Status dos Eventos:
+          </span>
+          <div style="display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.82rem;">
+            <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer; color: var(--text-secondary);">
+              <input type="radio" name="relatorio-status" value="ativos" checked style="accent-color: #047857;">
+              <span>Apenas Ativos / Vigentes</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer; color: var(--text-secondary);">
+              <input type="radio" name="relatorio-status" value="todos" style="accent-color: #047857;">
+              <span>Todos (Ativos + Passados)</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer; color: var(--text-secondary);">
+              <input type="radio" name="relatorio-status" value="cancelados" style="accent-color: #047857;">
+              <span>Incluir Cancelados</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Alerta de Validação Mandatória -->
+        <div id="relatorio-erro-obrigatorio" style="display: none; background: #FEF2F2; border: 1.5px solid #F87171; color: #991B1B; padding: 0.75rem 1rem; border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 700; display: none; align-items: center; gap: 0.5rem;">
+          <i class="fa-solid fa-triangle-exclamation" style="font-size: 1.1rem; color: #DC2626;"></i>
+          <span>Selecione ao menos um critério de filtro: Área de Apoio, Espaço ou Segmento para gerar o relatório.</span>
+        </div>
+
+        <!-- Barra de Resumo e Prévia em Tempo Real -->
+        <div id="relatorio-resumo-preview" style="background: #F1F5F9; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fa-solid fa-chart-pie" style="color: var(--brand-primary-light);"></i>
+            <span style="font-size: 0.85rem; color: var(--text-secondary);">Eventos correspondentes:</span>
+            <strong id="relatorio-total-encontrados" style="font-size: 0.95rem; color: var(--brand-primary);">0</strong>
+          </div>
+          <div id="relatorio-resumo-filtros-texto" style="font-size: 0.78rem; color: var(--text-muted); font-style: italic;">
+            Nenhum filtro selecionado
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer" style="justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+        <button type="button" class="btn-secondary" id="btn-cancelar-relatorio">Cancelar</button>
+        <button type="button" class="btn-primary" id="btn-gerar-relatorio-pdf" style="background: #047857; border-color: #047857; padding: 0.65rem 1.25rem;">
+          <i class="fa-solid fa-file-pdf"></i> Gerar e Imprimir Relatório PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. MODAL DE DETALHES COMPLETOS DO EVENTO (ADMIN) -->
+  <div class="modal-backdrop" id="modal-detalhes" role="dialog" aria-modal="true" aria-labelledby="modal-detalhes-titulo">
+    <div class="modal-box" style="max-width: 650px;">
+      <div class="modal-header">
+        <h3 id="modal-detalhes-titulo">Detalhes do Evento</h3>
+        <button class="modal-close" id="btn-fechar-detalhes" aria-label="Fechar modal">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-content" id="modal-detalhes-corpo">
+        <!-- Conteúdo preenchido dinamicamente via JS -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="btn-fechar-detalhes-footer">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. MODAL DE CONFIGURAÇÕES DO SISTEMA (SEGMENTOS, APOIOS E IDENTIDADE) -->
+  <div class="modal-backdrop" id="modal-config-sistema" role="dialog" aria-modal="true" aria-labelledby="modal-config-titulo">
+    <div class="modal-box" style="max-width: 820px;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #0F172A 0%, #312E81 100%);">
+        <h3 id="modal-config-titulo" style="color: #FFFFFF; display: flex; align-items: center; gap: 0.55rem;">
+          <i class="fa-solid fa-sliders" style="color: #A5B4FC;"></i> Configurações de Segmentos, Apoios e Sistema
+        </h3>
+        <button class="modal-close" id="btn-fechar-config-sistema" aria-label="Fechar configurações">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Abas Internas de Configuração -->
+      <div class="config-tabs-bar">
+        <button type="button" class="config-tab-btn active" data-config-tab="segmentos">
+          <i class="fa-solid fa-sitemap"></i> Segmentos / Grupos
+        </button>
+        <button type="button" class="config-tab-btn" data-config-tab="apoios">
+          <i class="fa-solid fa-handshake-angle"></i> Áreas de Apoio
+        </button>
+        <button type="button" class="config-tab-btn" data-config-tab="geral">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Identidade &amp; Presets
+        </button>
+      </div>
+
+      <div class="modal-content" style="gap: 1.15rem; max-height: calc(82vh - 160px); overflow-y: auto; padding: 1.25rem;">
+
+        <!-- ABA 1: SEGMENTOS / GRUPOS -->
+        <div id="config-panel-segmentos" class="config-tab-panel active">
+          <form id="form-novo-segmento-grupo" class="config-add-box">
+            <div style="display: grid; grid-template-columns: 1.2fr 0.7fr 1.6fr auto; gap: 0.6rem; align-items: flex-end;">
+              <div class="form-group">
+                <label class="form-label" for="input-novo-grupo-nome" style="font-size: 0.78rem;">Novo Grupo / Categoria</label>
+                <input type="text" id="input-novo-grupo-nome" class="form-input" placeholder="Ex: Engenharia, Comercial..." required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="select-novo-grupo-cor" style="font-size: 0.78rem;">Cor da Tag</label>
+                <select id="select-novo-grupo-cor" class="form-select"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="input-novo-grupo-itens" style="font-size: 0.78rem;">Subitens (separados por vírgula)</label>
+                <input type="text" id="input-novo-grupo-itens" class="form-input" placeholder="Ex: Backend, Frontend, QA">
+              </div>
+              <button type="submit" class="btn-primary" style="padding: 0.72rem 1rem; white-space: nowrap;">
+                <i class="fa-solid fa-plus"></i> Adicionar
+              </button>
+            </div>
+          </form>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin: 0.85rem 0 0.5rem;">
+            <h4 style="font-size: 0.88rem; font-weight: 700; color: var(--text-secondary);">
+              Grupos Configurados (<span id="config-total-segmentos">0</span>)
+            </h4>
+            <span style="font-size: 0.76rem; color: var(--text-muted);">Adicione ou remova subitens diretamente em cada cartão</span>
+          </div>
+
+          <div id="config-lista-segmentos" class="config-list-stack">
+            <!-- Renderizado dinamicamente via JS -->
+          </div>
+        </div>
+
+        <!-- ABA 2: ÁREAS DE APOIO -->
+        <div id="config-panel-apoios" class="config-tab-panel" style="display: none;">
+          <form id="form-novo-apoio-config" class="config-add-box">
+            <input type="hidden" id="input-edit-apoio-idx" value="">
+            <div style="display: grid; grid-template-columns: 1.4fr 0.9fr 0.8fr; gap: 0.6rem; align-items: flex-end;">
+              <div class="form-group">
+                <label class="form-label" for="input-novo-apoio-nome" style="font-size: 0.78rem;">Nome da Área de Apoio</label>
+                <input type="text" id="input-novo-apoio-nome" class="form-input" placeholder="Ex: Copa 2, Catering VIP, Fotografia..." required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="select-novo-apoio-icone" style="font-size: 0.78rem;">Ícone</label>
+                <select id="select-novo-apoio-icone" class="form-select"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="select-novo-apoio-cor" style="font-size: 0.78rem;">Cor</label>
+                <select id="select-novo-apoio-cor" class="form-select"></select>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 0.6rem; align-items: flex-end; margin-top: 0.65rem;">
+              <div class="form-group">
+                <label class="form-label" for="select-novo-apoio-tipo" style="font-size: 0.78rem;">
+                  <i class="fa-solid fa-sliders"></i> Tipo de Campos no Formulário de Evento
+                </label>
+                <select id="select-novo-apoio-tipo" class="form-select"></select>
+              </div>
+              <div class="form-group" id="container-apoio-label-qtd" style="display: none;">
+                <label class="form-label" for="input-novo-apoio-label-qtd" style="font-size: 0.78rem;">Campo Numérico (opcional)</label>
+                <input type="text" id="input-novo-apoio-label-qtd" class="form-input" placeholder="Ex: Qtd. de Microfones, Qtd. de Pessoas...">
+              </div>
+            </div>
+
+            <div id="container-apoio-opcoes-custom" class="form-group" style="display: none; margin-top: 0.65rem;">
+              <label class="form-label" id="label-apoio-opcoes-custom" for="input-novo-apoio-opcoes" style="font-size: 0.78rem;">
+                Itens selecionáveis com quantidade (separados por vírgula)
+              </label>
+              <input type="text" id="input-novo-apoio-opcoes" class="form-input" placeholder="Ex: Café, Chá, Água, Biscoito, Lanche">
+              <span style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">
+                Esses itens aparecerão como checkboxes no cadastro de eventos quando esta área de apoio for selecionada.
+              </span>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.75rem;">
+              <button type="button" id="btn-cancelar-edit-apoio" class="btn-secondary" style="display: none; padding: 0.6rem 0.95rem; font-size: 0.82rem;">
+                Cancelar Edição
+              </button>
+              <button type="submit" id="btn-submit-apoio-config" class="btn-primary" style="padding: 0.62rem 1.05rem; font-size: 0.85rem; white-space: nowrap;">
+                <i class="fa-solid fa-plus"></i> Adicionar Área de Apoio
+              </button>
+            </div>
+          </form>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin: 0.85rem 0 0.5rem;">
+            <h4 style="font-size: 0.88rem; font-weight: 700; color: var(--text-secondary);">
+              Áreas de Apoio Ativas (<span id="config-total-apoios">0</span>)
+            </h4>
+            <span style="font-size: 0.76rem; color: var(--text-muted);">Clique no lápis para editar itens/campos de qualquer área</span>
+          </div>
+
+          <div id="config-lista-apoios" class="config-apoios-grid">
+            <!-- Renderizado dinamicamente via JS -->
+          </div>
+        </div>
+
+        <!-- ABA 3: IDENTIDADE & PRESETS -->
+        <div id="config-panel-geral" class="config-tab-panel" style="display: none;">
+          <div class="config-add-box" style="margin-bottom: 1rem;">
+            <label class="form-label" for="input-config-nome-org" style="font-size: 0.82rem;">
+              <i class="fa-solid fa-building"></i> Nome da Organização / Ambiente (exibido no rodapé, TV e Relatório PDF)
+            </label>
+            <div style="display: flex; gap: 0.6rem; margin-top: 0.35rem;">
+              <input type="text" id="input-config-nome-org" class="form-input" placeholder="Ex: EventManagement, Acme Corp, Hub de Eventos..." style="flex: 1;">
+              <button type="button" id="btn-salvar-nome-org" class="btn-primary" style="padding: 0.65rem 1.1rem; white-space: nowrap;">
+                <i class="fa-solid fa-floppy-disk"></i> Salvar Nome
+              </button>
+            </div>
+          </div>
+
+          <div class="config-add-box">
+            <h4 style="font-size: 0.88rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.35rem;">
+              <i class="fa-solid fa-wand-magic-sparkles" style="color: var(--brand-primary);"></i> Modelos Prontos (Presets de 1 Clique)
+            </h4>
+            <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.85rem;">
+              Adapte instantaneamente todos os segmentos e áreas de apoio para diferentes cenários de uso (você pode editar manualmente depois):
+            </p>
+            <div class="config-presets-grid">
+              <button type="button" class="config-preset-card" data-preset="corporativo">
+                <i class="fa-solid fa-building"></i>
+                <strong>Corporativo / Empresas</strong>
+                <span>Operações, Engenharia, Produto, Comercial, RH e Parceiros</span>
+              </button>
+              <button type="button" class="config-preset-card" data-preset="centro_eventos">
+                <i class="fa-solid fa-ticket"></i>
+                <strong>Centro de Eventos &amp; Conferências</strong>
+                <span>Participantes, VIP, Palestrantes, Patrocinadores e Expositores</span>
+              </button>
+              <button type="button" class="config-preset-card" data-preset="educacional">
+                <i class="fa-solid fa-landmark"></i>
+                <strong>Universidade / Campus</strong>
+                <span>Graduação, Pós-Graduação, Pesquisa, Docentes e Administrativo</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer" style="justify-content: space-between;">
+        <button type="button" class="btn-secondary" id="btn-restaurar-config-padrao" style="color: #B91C1C; border-color: #FECACA; font-size: 0.85rem;">
+          <i class="fa-solid fa-rotate-left"></i> Restaurar Padrão
+        </button>
+        <button type="button" class="btn-primary" id="btn-concluir-config-sistema">
+          <i class="fa-solid fa-check"></i> Concluir
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RODAPÉ ADMINISTRATIVO COM ENGRENAGEM DISCRETA DE CONFIGURAÇÕES -->
+  <footer class="app-footer admin-footer">
+    <div class="footer-container admin-footer-container">
+      <div class="footer-brand">
+        <i class="fa-solid fa-calendar-check"></i>
+        <span id="admin-org-footer">EventManagement &bull; Painel Administrativo</span>
+      </div>
+      <button type="button" id="btn-config-sistema" class="btn-hidden-gear" style="display: none;" title="Configurações do Sistema (Segmentos, Apoios e Identidade)" aria-label="Abrir configurações de segmentos e apoios">
+        <i class="fa-solid fa-gear"></i>
+      </button>
+    </div>
+  </footer>
+
+  <!-- CONTAINER DE TOASTS -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Variáveis de ambiente opcionais para hospedagem estática (gerado via scripts/generate-env.mjs) -->
+  <script src="js/env.js" onerror="window.__ENV__=window.__ENV__||{}"></script>
+
+  <!-- Scripts ES6 Modules -->
+  <script type="module" src="js/admin.js?v=1.3.0"></script>
+</body>
+</html>

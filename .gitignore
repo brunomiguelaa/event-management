@@ -1,0 +1,24 @@
+# Variáveis de ambiente e segredos locais
+.env
+.env.local
+.env.*.local
+public/js/env.js
+
+# Firebase CLI / Cache local
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Dependências e builds
+node_modules/
+dist/
+build/
+
+# Arquivos temporários e de sistema
+*.log
+temp_*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
